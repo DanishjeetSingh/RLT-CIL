@@ -69,7 +69,7 @@ changed them as follows:
 
 ## Installation
 
-Python 3.10 and one NVIDIA GPU (the paper used one L40S per run). The PILOT
+Python 3.10 and one NVIDIA GPU per run (we used L40S 48 GB and H100 80 GB GPUs). The PILOT
 hosts and InfLoRA use different PyTorch builds, so there are two
 environments. With [uv](https://docs.astral.sh/uv/):
 
@@ -208,8 +208,8 @@ throughout the paper.
 ## Expected results
 
 Avg top-1 accuracy (mean over the task endpoints) under 20% task-local
-symmetric noise, mean ± standard deviation over seeds 1993, 1994 and 1995
-(Table "tab:baselines" of the paper):
+symmetric noise, mean ± standard deviation over seeds 1993, 1994 and 1995,
+from the main results table of the paper:
 
 | Method | CIFAR-100 | Stanford Cars |
 |---|---|---|
@@ -219,8 +219,8 @@ symmetric noise, mean ± standard deviation over seeds 1993, 1994 and 1995
 | InfLoRA + RLT | 92.91 ± 0.22 | 59.84 ± 0.82 |
 
 The rows without RLT come from `scripts/run_native.sh`, the RLT rows from
-`scripts/run_rlt.sh` (the `rlt` entry of `summary.json`). Numbers can move by
-a few tenths of a point across GPU types and driver versions.
+`scripts/run_rlt.sh` (the `rlt` entry of `summary.json`). Expect small
+differences on other GPU types and library versions.
 
 ## Other hosts
 
