@@ -1,0 +1,11 @@
+# Environment for the PILOT hosts (L2P, DualPrompt, CODA-Prompt) and the
+# post-task RLT stage. Python 3.10. Versions are those used for the paper.
+# torch 2.0.1 from PyPI ships CUDA 11.7 libraries.
+torch==2.0.1
+torchvision==0.15.2
+timm==0.6.12
+numpy==1.26.4
+scipy==1.15.3
+scikit-learn==1.7.2
+pillow==12.3.0
+tqdm==4.68.3

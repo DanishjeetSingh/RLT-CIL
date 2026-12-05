@@ -1,0 +1,11 @@
+# Environment for the InfLoRA host and its post-task RLT stage. Python 3.10.
+# Versions are those used for the paper. Install torch from the CUDA 12.1 index:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.4.1+cu121
+torchvision==0.19.1+cu121
+timm==0.6.12
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.2
+pillow==12.2.0
+tqdm==4.68.4
