@@ -6,7 +6,7 @@ Danishjeet Singh<sup>1</sup>, Maorong Wang<sup>2</sup>, Nicolas Michel<sup>3,4</
 
 <sup>1</sup>Luddy School of Informatics, Computing, and Engineering, Indiana University · <sup>2</sup>National Institute of Informatics · <sup>3</sup>The University of Tokyo · <sup>4</sup>Mercari Inc., R4D
 
-- Paper: coming soon
+- Paper (full version, with the supplement): https://rlt.singhdan.me/full-paper
 - Project page: https://rlt.singhdan.me
 - Code: https://github.com/DanishjeetSingh/RLT-CIL
 
