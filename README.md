@@ -2,11 +2,11 @@
 
 Official code for **Reliable Learning and Transport (RLT)**, AAAI-27.
 
-Danishjeet Singh, Maorong Wang, Nicolas Michel, Jiangpeng He
+Danishjeet Singh<sup>1</sup>, Maorong Wang<sup>2</sup>, Nicolas Michel<sup>3,4</sup>, Jiangpeng He<sup>1</sup>
 
-`TODO(affiliations)`
+<sup>1</sup>Luddy School of Informatics, Computing, and Engineering, Indiana University · <sup>2</sup>National Institute of Informatics · <sup>3</sup>The University of Tokyo · <sup>4</sup>Mercari Inc., R4D
 
-- Paper: TODO
+- Paper: coming soon
 - Project page: https://rlt.singhdan.me
 - Code: https://github.com/DanishjeetSingh/RLT-CIL
 
@@ -114,6 +114,8 @@ $RLT_DATA_ROOT/
   on. The class order fixes the task split, and therefore the noise.
 - **ImageNet-R**: use the train/test split distributed by PILOT
   ([Google Drive](https://drive.google.com/file/d/1SG4TbiL8_DooekztyCVK8mPmfhMo8fkR/view?usp=sharing)).
+  `data_splits/imagenet-r_{train,test}.txt` list the exact files (`<wnid>/<file>`)
+  of the split used in the paper, so you can check or rebuild it.
 
 Test labels are always clean. Label noise is drawn in the data manager from
 the run seed, so a given seed always produces the same corrupted labels.
@@ -250,12 +252,11 @@ takes three changes:
 ## Citation
 
 ```bibtex
-@inproceedings{singh2027rlt,
+@inproceedings{singh2027robust,
   title     = {Robust Class-Incremental Learning From Noisy Data},
   author    = {Singh, Danishjeet and Wang, Maorong and Michel, Nicolas and He, Jiangpeng},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year      = {2027},
-  note      = {TODO: volume, number and pages}
+  year      = {2027}
 }
 ```
 
