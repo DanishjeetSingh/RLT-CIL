@@ -3,12 +3,317 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RLT-CIL</title>
+  <meta name="color-scheme" content="light">
+  <title>Robust Class-Incremental Learning From Noisy Data</title>
+  <meta name="description" content="When the labels in each task contain errors, RLT scores every training image by how well its nearest neighbors share its label. It uses this score to train prompt- and LoRA-based learners and to move the stored statistics of old classes into the updated feature space. AAAI 2027.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Robust Class-Incremental Learning From Noisy Data">
+  <meta property="og:description" content="Reliable Learning and Transport (RLT) for class-incremental learning with noisy labels. AAAI 2027.">
+  <meta property="og:url" content="https://rlt.singhdan.me/">
+  <meta property="og:image" content="https://rlt.singhdan.me/assets/overview.png">
+  <link rel="canonical" href="https://rlt.singhdan.me/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <header class="masthead">
+    <h1>Robust Class-Incremental Learning From Noisy Data</h1>
+    <p class="authors">Danishjeet Singh<sup>1</sup>, Maorong Wang<sup>2</sup>, Nicolas Michel<sup>3,4</sup>, Jiangpeng He<sup>1</sup></p>
+    <p class="affiliations"><sup>1</sup>Luddy School of Informatics, Computing, and Engineering, Indiana University<br><sup>2</sup>National Institute of Informatics &middot; <sup>3</sup>The University of Tokyo &middot; <sup>4</sup>Mercari Inc., R4D</p>
+    <p class="venue">AAAI 2027</p>
+    <nav class="links" aria-label="Paper resources">
+      <span class="soon">Paper (coming soon)</span>
+      <a href="https://github.com/DanishjeetSingh/RLT-CIL">Code</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </header>
+
   <main>
-    <h1>RLT-CIL</h1>
-    <p>Website coming soon.</p>
+
+    <div class="tldr">
+      <p>When the labels in each task contain errors, RLT scores every training image by how well its nearest neighbors share its label, and it uses this score to train prompt- and LoRA-based learners and to move the stored statistics of old classes into the updated feature space.</p>
+    </div>
+
+    <figure class="wide">
+      <a href="assets/overview.png"><img src="assets/overview.png" width="2000" height="781"
+           alt="Two panels of class statistics drawn as ellipses. Left: the ellipses of the old classes a and b sit apart from dashed outlines that mark the expected orientation, while the current classes c and d are shown in green. Right: arrows labelled Safe Transport move the old ellipses onto the expected positions, next to the current classes."></a>
+      <figcaption>Left: the statistics of the old classes <i>c</i><sub><i>a</i></sub> and <i>c</i><sub><i>b</i></sub> stay in the feature space where they were estimated. Later updates move this space, and the dashed outlines show where the statistics belong now. Right: RLT moves them there with safe transport, so they align with the statistics of the current classes <i>c</i><sub><i>c</i></sub> and <i>c</i><sub><i>d</i></sub>.</figcaption>
+    </figure>
+
+    <section id="abstract" aria-labelledby="abstract-title">
+      <h2 id="abstract-title">Abstract</h2>
+      <p>Pre-trained model-based class-incremental learning (PTM-CIL) adapts a frozen pre-trained backbone to learn new classes through prompts or low-rank adaptation (LoRA), and it does not keep data from earlier tasks. Existing PTM-CIL methods assume that the training labels are clean and correct. We study exemplar-free PTM-CIL when the labels of each task contain errors, and we find two coupled failures. First, wrong labels corrupt the classifier, the adapted representation, and the class statistics that are estimated from the current task. Second, later updates move the feature space, so the statistics that were stored for old classes no longer match it. Pairs of features of the same images before and after an update can correct this drift, but samples with wrong labels can make the correction worse. We propose Reliable Learning and Transport (RLT), a lightweight module that can be attached to prompt- and LoRA-based methods. RLT scores the reliability of each sample from its neighbors in feature space. It uses this score to weight the training loss, the stored class statistics, and the feature pairs that estimate the drift, and it chooses the strength of each transport step on held-out pairs. RLT then refits the classifier on equal numbers of features sampled from the updated statistics, so it stores no old images. Across eight PTM-CIL methods on three datasets, and two methods on CIFAR-100 Superclass, RLT improves every noisy-label setting that we evaluate, with gains in average accuracy of up to 61.9 points (InfLoRA on CIFAR-100 Superclass with 60% noise), and it generally preserves accuracy under clean labels.</p>
+    </section>
+
+    <section id="failures" aria-labelledby="failures-title">
+      <h2 id="failures-title">Two failures</h2>
+      <p><strong>Corrupted current-task learning.</strong> On Stanford Cars with 20% noise (one seed), we gave each noisy model the classifier from a matched clean run. The final accuracy of L2P rose from 30.17 to 40.17, close to its clean result of 41.05, but InfLoRA rose only from 22.93 to 31.29, still 8.93 points below its clean result of 40.22. So wrong labels damage the features as well as the classifier.</p>
+      <p><strong>Stale old-class statistics.</strong> Later updates move the feature space, but the statistics that were stored for old classes stay where they were estimated. Moving them with safe transport at each task raises the old-class accuracy of L2P and InfLoRA after every task.</p>
+      <figure class="narrow">
+        <img src="assets/staleness_recovery.png" width="1520" height="666" loading="lazy"
+             alt="Two line plots of old-class Top-1 accuracy over tasks 2 to 10, one for L2P and one for InfLoRA. In both, the solid line for safe transport stays above the dashed line for stale statistics at every task.">
+        <figcaption>Accuracy on old classes after each task, on Stanford Cars with 20% noise (one seed). The dashed line keeps the stored statistics unchanged, and the solid line moves them with safe transport.</figcaption>
+      </figure>
+    </section>
+
+    <section id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Method</h2>
+      <p>RLT attaches to a prompt- or LoRA-based method through its features and its classifier. It replaces the supervised loss of the method, keeps its other objectives, and stores no old images. One reliability score per training image drives all four steps.</p>
+      <figure class="wide">
+        <div class="figure-scroll"><a href="assets/method.png"><img src="assets/method.png" width="2600" height="808" loading="lazy"
+             alt="Pipeline diagram of RLT for task t. Images with possibly wrong labels pass through a frozen pre-trained model with learnable prompts or LoRA. Reliability scoring gives a score for each image, which routes the loss between cross-entropy and mean absolute error and weights the class statistics. Safe transport moves the old class statistics into the current feature space. The statistics bank holds class means, a scatter matrix and a reliability mass. Balanced feature sampling from the bank fits the aligned classifier."></a></div>
+        <figcaption>RLT on task <i>t</i>. The reliability score routes the loss and weights the class statistics. Safe transport moves the stored statistics, and the aligned classifier is fitted on features that are sampled equally from every class.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>
+          <h3>Score reliability and route the loss</h3>
+          <p>For each training image, RLT finds its three nearest neighbors in feature space and checks how many of them have the same label. Closer neighbors count more. The result is a reliability score <i>r</i><sub><i>i</i></sub> between 0 and 1, which needs no estimate of the noise rate and no threshold. The training loss mixes cross-entropy and mean absolute error by this score:</p>
+          <p class="eq"><i>L</i><sub><i>i</i></sub> = <i>r</i><sub><i>i</i></sub>&thinsp;(&minus;log <i>p</i><sub><i>i</i></sub>) + (1 &minus; <i>r</i><sub><i>i</i></sub>)&thinsp;(1 &minus; <i>p</i><sub><i>i</i></sub>)</p>
+          <p>Here <i>p</i><sub><i>i</i></sub> is the predicted probability of the observed label. Reliable images mostly get cross-entropy. Unreliable images mostly get the bounded error term, which is robust to symmetric label noise.</p>
+        </li>
+        <li>
+          <h3>Store weighted class statistics</h3>
+          <p>After each task, RLT stores one mean per class and a covariance that is shared by all classes. Each image counts in proportion to its reliability. No images are kept.</p>
+        </li>
+        <li>
+          <h3>Move old statistics with safe transport</h3>
+          <p>RLT passes the images of the current task through the model before and after it trains on the task. Each pair of features for the same image shows how the update moved the feature space. RLT fits a map from the features before training to the features after training, a scaled rotation plus a shift, and weights each pair by its reliability. It fits the map on 80% of the pairs and uses the other 20% to choose the strength of the map between 0 and 1. At 0 the stored statistics stay where they are, and at 1 the full map applies. RLT then moves every stored class mean and the shared covariance with this map.</p>
+        </li>
+        <li>
+          <h3>Refit the classifier on balanced features</h3>
+          <p>For every class seen so far, RLT samples the same number of features from a Gaussian with the stored class mean and the shared covariance. It fits a copy of the classifier on these features, which reduces the bias toward recent classes. The copy is used for evaluation, and the parameters and classifier of the method stay unchanged.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="results" aria-labelledby="results-title">
+      <h2 id="results-title">Results</h2>
+      <p>Avg is the accuracy on all classes seen so far, averaged over the ends of all tasks. On CIFAR-100, 20% noise lowers the Avg accuracy of the eight native methods by 7.60 to 32.23 points. Under 20% noise, RLT raises Avg accuracy by 7.41 to 33.24 points on CIFAR-100, by 6.19 to 28.14 points on Stanford Cars and by 3.32 to 36.82 points on ImageNet-R. With clean labels, the change ranges from &minus;1.17 to +16.82 points.</p>
+
+      <figure class="table-figure">
+        <div class="table-wrap" role="region" aria-labelledby="results-caption" tabindex="0">
+          <table aria-describedby="results-caption">
+            <thead>
+              <tr>
+                <th scope="col" rowspan="2" class="method">Method</th>
+                <th scope="colgroup" colspan="2"><span>CIFAR-100</span></th>
+                <th scope="colgroup" colspan="2"><span>Stanford Cars</span></th>
+                <th scope="colgroup" colspan="2"><span>ImageNet-R</span></th>
+              </tr>
+              <tr>
+                <th scope="col">Clean</th>
+                <th scope="col">20% noise</th>
+                <th scope="col">Clean</th>
+                <th scope="col">20% noise</th>
+                <th scope="col">Clean</th>
+                <th scope="col">20% noise</th>
+              </tr>
+            </thead>
+            <tbody>
+          <tr class="native">
+            <th scope="row">L2P</th>
+            <td>88.63<span class="sd">&plusmn;0.83</span></td>
+            <td>67.13<span class="sd">&plusmn;1.89</span></td>
+            <td>48.60<span class="sd">&plusmn;2.57</span></td>
+            <td>37.72<span class="sd">&plusmn;0.51</span></td>
+            <td>75.71<span class="sd">&plusmn;0.69</span></td>
+            <td>49.75<span class="sd">&plusmn;0.81</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>91.71<span class="sd">&plusmn;0.15</span><span class="gain">+3.08</span></td>
+            <td>91.16<span class="sd">&plusmn;0.25</span><span class="gain">+24.03</span></td>
+            <td>63.13<span class="sd">&plusmn;1.17</span><span class="gain">+14.53</span></td>
+            <td>59.36<span class="sd">&plusmn;1.81</span><span class="gain">+21.64</span></td>
+            <td>79.05<span class="sd">&plusmn;0.50</span><span class="gain">+3.34</span></td>
+            <td>77.40<span class="sd">&plusmn;0.74</span><span class="gain">+27.65</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">DualPrompt</th>
+            <td>89.05<span class="sd">&plusmn;0.80</span></td>
+            <td>72.42<span class="sd">&plusmn;0.71</span></td>
+            <td>46.57<span class="sd">&plusmn;0.83</span></td>
+            <td>36.23<span class="sd">&plusmn;0.67</span></td>
+            <td>71.21<span class="sd">&plusmn;0.41</span></td>
+            <td>47.28<span class="sd">&plusmn;0.61</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>91.15<span class="sd">&plusmn;0.46</span><span class="gain">+2.10</span></td>
+            <td>90.98<span class="sd">&plusmn;0.59</span><span class="gain">+18.56</span></td>
+            <td>54.84<span class="sd">&plusmn;2.00</span><span class="gain">+8.27</span></td>
+            <td>51.00<span class="sd">&plusmn;1.73</span><span class="gain">+14.77</span></td>
+            <td>75.07<span class="sd">&plusmn;0.44</span><span class="gain">+3.86</span></td>
+            <td>72.75<span class="sd">&plusmn;0.53</span><span class="gain">+25.47</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">CODA-Prompt</th>
+            <td>91.64<span class="sd">&plusmn;0.33</span></td>
+            <td>67.09<span class="sd">&plusmn;1.59</span></td>
+            <td>41.30<span class="sd">&plusmn;1.17</span></td>
+            <td>30.65<span class="sd">&plusmn;1.31</span></td>
+            <td>75.80<span class="sd">&plusmn;0.16</span></td>
+            <td>44.47<span class="sd">&plusmn;0.64</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>93.41<span class="sd">&plusmn;0.07</span><span class="gain">+1.77</span></td>
+            <td>93.32<span class="sd">&plusmn;0.10</span><span class="gain">+26.23</span></td>
+            <td>51.36<span class="sd">&plusmn;0.67</span><span class="gain">+10.06</span></td>
+            <td>47.35<span class="sd">&plusmn;0.72</span><span class="gain">+16.70</span></td>
+            <td>80.31<span class="sd">&plusmn;0.08</span><span class="gain">+4.51</span></td>
+            <td>76.88<span class="sd">&plusmn;0.33</span><span class="gain">+32.41</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">InfLoRA</th>
+            <td>91.48<span class="sd">&plusmn;0.15</span></td>
+            <td>72.72<span class="sd">&plusmn;1.65</span></td>
+            <td>47.73<span class="sd">&plusmn;0.67</span></td>
+            <td>34.97<span class="sd">&plusmn;0.11</span></td>
+            <td>80.44<span class="sd">&plusmn;0.32</span></td>
+            <td>53.65<span class="sd">&plusmn;0.48</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>93.39<span class="sd">&plusmn;0.08</span><span class="gain">+1.91</span></td>
+            <td>92.91<span class="sd">&plusmn;0.22</span><span class="gain">+20.19</span></td>
+            <td>64.55<span class="sd">&plusmn;0.51</span><span class="gain">+16.82</span></td>
+            <td>59.84<span class="sd">&plusmn;0.82</span><span class="gain">+24.87</span></td>
+            <td>83.81<span class="sd">&plusmn;0.41</span><span class="gain">+3.37</span></td>
+            <td>82.20<span class="sd">&plusmn;0.35</span><span class="gain">+28.55</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">SD-LoRA</th>
+            <td>92.78<span class="sd">&plusmn;0.26</span></td>
+            <td>60.55<span class="sd">&plusmn;1.47</span></td>
+            <td>65.08<span class="sd">&plusmn;1.71</span></td>
+            <td>39.41<span class="sd">&plusmn;0.67</span></td>
+            <td>81.13<span class="sd">&plusmn;0.90</span></td>
+            <td>45.63<span class="sd">&plusmn;0.25</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>93.85<span class="sd">&plusmn;0.31</span><span class="gain">+1.07</span></td>
+            <td>93.79<span class="sd">&plusmn;0.21</span><span class="gain">+33.24</span></td>
+            <td>70.86<span class="sd">&plusmn;1.10</span><span class="gain">+5.78</span></td>
+            <td>64.75<span class="sd">&plusmn;1.62</span><span class="gain">+25.34</span></td>
+            <td>83.93<span class="sd">&plusmn;0.62</span><span class="gain">+2.80</span></td>
+            <td>82.45<span class="sd">&plusmn;0.77</span><span class="gain">+36.82</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">RainbowPrompt</th>
+            <td>92.85<span class="sd">&plusmn;1.01</span></td>
+            <td>73.70<span class="sd">&plusmn;1.42</span></td>
+            <td>61.66<span class="sd">&plusmn;0.21</span></td>
+            <td>43.74<span class="sd">&plusmn;0.54</span></td>
+            <td>81.49<span class="sd">&plusmn;0.94</span></td>
+            <td>73.68<span class="sd">&plusmn;0.90</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>94.05<span class="sd">&plusmn;0.59</span><span class="gain">+1.20</span></td>
+            <td>93.55<span class="sd">&plusmn;0.74</span><span class="gain">+19.85</span></td>
+            <td>65.25<span class="sd">&plusmn;0.87</span><span class="gain">+3.59</span></td>
+            <td>60.76<span class="sd">&plusmn;1.01</span><span class="gain">+17.02</span></td>
+            <td>81.42<span class="sd">&plusmn;1.17</span><span class="loss">&minus;0.07</span></td>
+            <td>80.32<span class="sd">&plusmn;1.31</span><span class="gain">+6.64</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">CPrompt</th>
+            <td>91.98<span class="sd">&plusmn;0.41</span></td>
+            <td>66.76<span class="sd">&plusmn;0.46</span></td>
+            <td>71.30<span class="sd">&plusmn;1.05</span></td>
+            <td>41.82<span class="sd">&plusmn;10.73</span></td>
+            <td>82.48<span class="sd">&plusmn;1.28</span></td>
+            <td>62.11<span class="sd">&plusmn;1.20</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>92.47<span class="sd">&plusmn;0.40</span><span class="gain">+0.49</span></td>
+            <td>91.91<span class="sd">&plusmn;0.40</span><span class="gain">+25.15</span></td>
+            <td>75.24<span class="sd">&plusmn;0.85</span><span class="gain">+3.94</span></td>
+            <td>69.96<span class="sd">&plusmn;1.00</span><span class="gain">+28.14</span></td>
+            <td>82.44<span class="sd">&plusmn;1.01</span><span class="loss">&minus;0.04</span></td>
+            <td>81.51<span class="sd">&plusmn;1.03</span><span class="gain">+19.40</span></td>
+          </tr>
+          <tr class="native">
+            <th scope="row">LoDA</th>
+            <td>94.17<span class="sd">&plusmn;0.15</span></td>
+            <td>86.57<span class="sd">&plusmn;0.73</span></td>
+            <td>79.61<span class="sd">&plusmn;0.94</span></td>
+            <td>67.90<span class="sd">&plusmn;1.36</span></td>
+            <td>87.66<span class="sd">&plusmn;0.75</span></td>
+            <td>82.40<span class="sd">&plusmn;0.82</span></td>
+          </tr>
+          <tr class="rlt">
+            <th scope="row">+RLT</th>
+            <td>94.31<span class="sd">&plusmn;0.16</span><span class="gain">+0.14</span></td>
+            <td>93.98<span class="sd">&plusmn;0.17</span><span class="gain">+7.41</span></td>
+            <td>78.65<span class="sd">&plusmn;1.20</span><span class="loss">&minus;0.96</span></td>
+            <td>74.09<span class="sd">&plusmn;1.53</span><span class="gain">+6.19</span></td>
+            <td>86.49<span class="sd">&plusmn;0.56</span><span class="loss">&minus;1.17</span></td>
+            <td>85.72<span class="sd">&plusmn;0.72</span><span class="gain">+3.32</span></td>
+          </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption id="results-caption">Avg accuracy (%), mean &plusmn; standard deviation over three seeds, with clean labels and with 20% task-local symmetric label noise. Rows with RLT are in bold, and the number under each of their cells is the change from the native method.</figcaption>
+      </figure>
+
+      <p>The gains hold as the noise grows. At 60% noise on Stanford Cars, RLT raises Avg accuracy by 22.07 points for L2P and by 21.87 points for InfLoRA. CIFAR-100 Superclass draws each wrong label from the same superclass. At 60% noise there, L2P and InfLoRA with RLT keep 78.98 and 73.99 Avg accuracy.</p>
+      <figure class="narrow">
+        <img src="assets/noise_severity.png" width="1520" height="1091" loading="lazy"
+             alt="Two panels of Avg accuracy against label noise ratio from 0% to 60%, for Stanford Cars and CIFAR-100 Superclass. For L2P and InfLoRA, a vertical segment joins the native result, drawn as an open circle, to the RLT result, drawn as a filled circle. A dotted line shows GeNGuide.">
+        <figcaption>Avg accuracy from 0% to 60% label noise. Open circles show the native method, filled circles add RLT, and the dotted line shows GeNGuide.</figcaption>
+      </figure>
+    </section>
+
+    <section id="bibtex" aria-labelledby="bibtex-title">
+      <div class="bib-head">
+        <h2 id="bibtex-title">BibTeX</h2>
+        <button type="button" class="copy" data-copy="bibtex-entry" aria-live="polite">Copy</button>
+      </div>
+      <pre><code id="bibtex-entry">@inproceedings{singh2027robust,
+  title={Robust Class-Incremental Learning From Noisy Data},
+  author={Singh, Danishjeet and Wang, Maorong and Michel, Nicolas and He, Jiangpeng},
+  booktitle={Proceedings of the AAAI Conference on Artificial Intelligence},
+  year={2027}
+}</code></pre>
+    </section>
+
   </main>
+
+  <footer>
+    <p>Page source in <code>docs/</code> of the <a href="https://github.com/DanishjeetSingh/RLT-CIL">code repository</a>.</p>
+  </footer>
+
+  <script>
+    document.querySelectorAll("[data-copy]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var source = document.getElementById(button.getAttribute("data-copy"));
+        var text = source.textContent;
+        function done() {
+          button.textContent = "Copied";
+          setTimeout(function () { button.textContent = "Copy"; }, 2000);
+        }
+        function fallback() {
+          var range = document.createRange();
+          range.selectNodeContents(source);
+          var selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          try { document.execCommand("copy"); done(); } catch (e) { /* text stays selected */ }
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+          fallback();
+        }
+      });
+    });
+  </script>
 </body>
 </html>
