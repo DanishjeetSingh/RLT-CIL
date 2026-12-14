@@ -25,4 +25,5 @@ Third-party code
 
 hosts/pilot/ is derived from PILOT and hosts/inflora/ is derived from InfLoRA.
 Both are released under the MIT License; their copyright and permission
-notices are reproduced in THIRD_PARTY_NOTICES.md and apply to those parts.
+notices are in hosts/pilot/LICENSE and hosts/inflora/LICENSE and apply to
+those parts.
