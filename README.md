@@ -1,4 +1,4 @@
-# Robust Class-Incremental Learning From Noisy Data
+# Robust Class-Incremental Learning from Noisy Data
 
 Official code for **Reliable Learning and Transport (RLT)**, AAAI-27.
 
@@ -253,7 +253,7 @@ takes three changes:
 
 ```bibtex
 @inproceedings{singh2027robust,
-  title     = {Robust Class-Incremental Learning From Noisy Data},
+  title     = {Robust Class-Incremental Learning from Noisy Data},
   author    = {Singh, Danishjeet and Wang, Maorong and Michel, Nicolas and He, Jiangpeng},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
   year      = {2027}

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Robust Class-Incremental Learning From Noisy Data</title>
+  <title>Robust Class-Incremental Learning from Noisy Data</title>
   <meta name="description" content="When the labels in each task contain errors, RLT scores every training image by how well its nearest neighbors share its label. It uses this score to train prompt- and LoRA-based learners and to move the stored statistics of old classes into the updated feature space. AAAI 2027.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Robust Class-Incremental Learning From Noisy Data">
+  <meta property="og:title" content="Robust Class-Incremental Learning from Noisy Data">
   <meta property="og:description" content="Reliable Learning and Transport (RLT) for class-incremental learning with noisy labels. AAAI 2027.">
   <meta property="og:url" content="https://rlt.singhdan.me/">
   <meta property="og:image" content="https://rlt.singhdan.me/assets/overview.png">
@@ -20,7 +20,7 @@
 <body>
 
   <header class="masthead">
-    <h1>Robust Class-Incremental Learning From Noisy Data</h1>
+    <h1>Robust Class-Incremental Learning from Noisy Data</h1>
     <p class="authors">Danishjeet Singh<sup>1</sup>, Maorong Wang<sup>2</sup>, Nicolas Michel<sup>3,4</sup>, Jiangpeng He<sup>1</sup></p>
     <p class="affiliations"><sup>1</sup>Luddy School of Informatics, Computing, and Engineering, Indiana University<br><sup>2</sup>National Institute of Informatics &middot; <sup>3</sup>The University of Tokyo &middot; <sup>4</sup>Mercari Inc., R4D</p>
     <p class="venue">AAAI 2027</p>
@@ -45,7 +45,7 @@
 
     <section id="abstract" aria-labelledby="abstract-title">
       <h2 id="abstract-title">Abstract</h2>
-      <p>Pre-trained model-based class-incremental learning (PTM-CIL) adapts a frozen pre-trained backbone to learn new classes through prompts or low-rank adaptation (LoRA), and it does not keep data from earlier tasks. Existing PTM-CIL methods assume that the training labels are clean and correct. We study exemplar-free PTM-CIL when the labels of each task contain errors, and we find two coupled failures. First, wrong labels corrupt the classifier, the adapted representation, and the class statistics that are estimated from the current task. Second, later updates move the feature space, so the statistics that were stored for old classes no longer match it. Pairs of features of the same images before and after an update can correct this drift, but samples with wrong labels can make the correction worse. We propose Reliable Learning and Transport (RLT), a lightweight module that can be attached to prompt- and LoRA-based methods. RLT scores the reliability of each sample from its neighbors in feature space. It uses this score to weight the training loss, the stored class statistics, and the feature pairs that estimate the drift, and it chooses the strength of each transport step on held-out pairs. RLT then refits the classifier on equal numbers of features sampled from the updated statistics, so it stores no old images. Across eight PTM-CIL methods on three datasets, and two methods on CIFAR-100 Superclass, RLT improves every noisy-label setting that we evaluate, with gains in average accuracy of up to 61.9 points (InfLoRA on CIFAR-100 Superclass with 60% noise), and it generally preserves accuracy under clean labels.</p>
+      <p>Pre-trained model-based class-incremental learning (PTM-CIL) adapts a frozen pre-trained backbone to learn new classes through prompts or low-rank adaptation (LoRA), and it does not keep data from earlier tasks. Existing PTM-CIL methods assume that the training labels are clean and correct. We study exemplar-free PTM-CIL with noisy labels, where some training labels in each task are wrong, and we find two coupled failures. First, wrong labels corrupt the classifier, the adapted representation, and the class statistics that are estimated from the current task. Second, later updates move the feature space, so the statistics that were stored for old classes no longer match it. Pairs of features of the same images before and after an update can correct this drift, but samples with wrong labels can make the correction worse. We propose Reliable Learning and Transport (RLT), a lightweight module that can be attached to prompt- and LoRA-based methods. RLT scores the reliability of each sample from its neighbors in feature space. It uses this score to weight the training loss, the stored class statistics, and the feature pairs that estimate the drift, and it chooses the strength of each transport step on held-out pairs. RLT then refits the classifier on equal numbers of features sampled from the updated statistics, so it stores no old images. Across eight PTM-CIL methods on three datasets, and two methods on CIFAR-100 Superclass, RLT improves every noisy-label setting that we evaluate, with gains in average accuracy of up to 61.9 points (InfLoRA on CIFAR-100 Superclass with 60% noise), and it generally preserves accuracy under clean labels.</p>
     </section>
 
     <section id="failures" aria-labelledby="failures-title">
@@ -277,7 +277,7 @@
         <button type="button" class="copy" data-copy="bibtex-entry" aria-live="polite">Copy</button>
       </div>
       <pre><code id="bibtex-entry">@inproceedings{singh2027robust,
-  title={Robust Class-Incremental Learning From Noisy Data},
+  title={Robust Class-Incremental Learning from Noisy Data},
   author={Singh, Danishjeet and Wang, Maorong and Michel, Nicolas and He, Jiangpeng},
   booktitle={Proceedings of the AAAI Conference on Artificial Intelligence},
   year={2027}
